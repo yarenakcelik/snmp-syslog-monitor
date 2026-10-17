@@ -1,0 +1,149 @@
+# ORTAK — Ağ İzleme Projesi (SNMP + Syslog)
+
+Bu dosya ikimizin ortak başvuru noktası. Projeye bu kararlara göre başlıyoruz.
+Bir şey değişirse veya diğerine haber vermek gerekirse, en alttaki
+"Haberleşme / Notlar" bölümüne tarih atarak yazıyoruz.
+
+Doğrudan `main`'e yazmıyoruz; bu dosyadaki bir kararı değiştireceksek PR açıp
+diğerine haber veriyoruz.
+
+---
+
+## 0. Grup bilgileri (rapor kapağı için)
+
+| Ad Soyad | Numara | Modül | GitHub |
+|---|---|---|---|
+| ??? | ??? | Syslog | ??? |
+| ??? | ??? | SNMP | ??? |
+
+---
+
+## 1. Teknoloji yığını
+
+- Arka uç: **Python + FastAPI**
+- Veritabanı: **PostgreSQL**
+- Ön yüz: **Düz HTML + vanilla JavaScript** (hazır/hafif tek CSS dosyası). React yok.
+  Arayüz sade tutulacak — ders ağ programlama, görünüme puan yok.
+- Her modül kendi **venv**'inde çalışır, bağımlılıklar `requirements.txt`'te tutulur.
+
+---
+
+## 2. Veritabanı şeması
+
+Ortak `devices` tablosu iki modülün de bağlandığı tek nokta.
+SNMP ölçümleri ve Syslog logları ayrı tablolarda, ikisi de `device_id` ile
+`devices`'a bağlanır.
+
+### devices (ortak)
+| Alan | Tip | Not |
+|---|---|---|
+| id | serial PK | |
+| name | text | cihaz adı (ör. Router-01) |
+| ip_address | text | cihazın IP'si |
+| type | text | router / switch / server |
+| location | text | opsiyonel |
+
+### metrics (SNMP tarafı)
+| Alan | Tip | Not |
+|---|---|---|
+| id | serial PK | |
+| device_id | FK → devices.id | |
+| timestamp | timestamptz | ölçüm anı (UTC) |
+| status | text | online / offline |
+| cpu | int | yüzde |
+| ram | int | yüzde |
+| uptime | bigint | saniye |
+| traffic_in | bigint | |
+| traffic_out | bigint | |
+
+### logs (Syslog tarafı)
+| Alan | Tip | Not |
+|---|---|---|
+| id | serial PK | |
+| device_id | FK → devices.id | logu yollayan cihaz |
+| timestamp | timestamptz | olay anı (UTC) |
+| severity | text | critical / warning / info ... |
+| message | text | ham mesaj içeriği |
+
+### Kural: cihaz durumu
+Cihazın **online/offline durumunu yalnızca SNMP tarafı belirler.**
+Syslog tarafı bu alana karışmaz. Böylece aynı cihaz için iki modül çelişmez.
+
+### Cihazlar nereden gelecek
+Başta elle birkaç cihaz eklenir (seed verisi). İstenirse sonradan arayüzden ekleme.
+
+---
+
+## 3. API kuralları
+
+- Adresler: `/api/devices`, `/api/metrics`, `/api/logs` — hep çoğul, hep `/api/` önekli.
+- Filtre parametreleri ortak isimlerle:
+  `?device_id=...&severity=...&start=...&end=...&page=...`
+- Liste dönen uçlar **sayfalı** döner (sayfa içeriği + toplam kayıt sayısı).
+  Binlerce log tek seferde gelmez.
+- Hata formatı ikisinde de aynı: `{ "error": "...", "detail": "..." }`
+- Tarih/saat her yerde **UTC + ISO 8601**: `2026-10-17T18:04:21Z`
+
+---
+
+## 4. Arayüz iskeleti
+
+- Tek uygulama, ortak menü, üç sayfa:
+  **Dashboard** (ortak) · **Cihazlar (SNMP)** · **Loglar (Syslog)**
+- İskelet (menü + boş üç sayfa + ortak stil) ilk gün birlikte kurulur, `main`'e konur.
+- Sonra herkes kendi sayfasının içini kendi dalında doldurur.
+
+---
+
+## 5. Test ortamı
+
+- **Geliştirme:** kendi bilgisayarımızdan üretilen test verisi
+  (Syslog için log üreten betik, SNMP için simülatör). Hızlı, kurulumsuz.
+- **Doğrulama + demo:** sanal Cisco ortamı — **GNS3 / CML** (Packet Tracer değil,
+  çünkü gerçek syslog/SNMP yollaması lazım).
+- Sanal Cisco'yu çalıştıracak bilgisayar: **???** (RAM'i yeten kişi)
+
+---
+
+## 6. GitHub çalışma düzeni
+
+- Kimse doğrudan `main`'e yazmaz.
+- Dallar: `syslog` (Kişi 2), `snmp` (Kişi 1). Ortak işler için `main`'e PR.
+- Klasör yapısı:
+  - `common/` — DB bağlantısı, modeller, ortak yardımcılar
+  - `snmp/` — SNMP modülü
+  - `syslog/` — Syslog modülü
+  - `frontend/` — ortak arayüz
+- Düzenli push (hoca katkıyı kişisel ölçüyor; commit geçmişi kanıttır).
+
+---
+
+## 7. Kaba zaman planı (10 hafta, son teslim 18 Aralık)
+
+| Hafta | İş |
+|---|---|
+| 1 | Ortak temel: şema, API kuralları, arayüz iskeleti, test ortamı |
+| 2–3 | Veri toplama: Syslog dinleyici + ayrıştırıcı / SNMP sorgulama |
+| 4–5 | Veritabanına yazma + REST API uçları (paralel) |
+| 6–7 | Ekranlar: log ekranı + filtreler / cihaz ekranı |
+| 8 | Entegrasyon + ortak Dashboard |
+| 9 | Genel test + sanal Cisco ile gerçek veri doğrulaması |
+| 10 | Rapor + UML sequence diagram + sunum |
+
+---
+
+## 8. Sonraya bırakılanlar ("zaman kalırsa")
+
+Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
+- Alarm (cihaz offline / kritik log gelince uyarı)
+- Basit kural tabanlı anomali tespiti (ör. kısa sürede çok başarısız giriş)
+- Log bütünlüğü (kayıtları hash ile zincirleme)
+
+---
+
+## 9. Haberleşme / Notlar
+
+Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
+En yeni not en üste.
+
+- 2026-10-17 — Proje başladı, repo açıldı, kararlar bu dosyaya yazıldı.
