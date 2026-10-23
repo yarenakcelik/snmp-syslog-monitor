@@ -146,4 +146,9 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
 
+- 2026-10-23 — (Syslog) Dinleyici + ayrıştırıcı hazır (`syslog` dalı). Severity
+  isimleri RFC 5424'e göre: emergency, alert, critical, error, warning, notice,
+  info, debug — `logs.severity` ve `?severity=` filtresi bu değerleri alacak.
+  Syslog cihazı paketin kaynak IP'sinden `devices.ip_address` ile eşleştiriyor;
+  bu yüzden seed verisindeki IP'ler cihazların gerçek IP'leri olmalı.
 - 2026-10-17 — Proje başladı, repo açıldı, kararlar bu dosyaya yazıldı.
