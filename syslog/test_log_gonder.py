@@ -1,7 +1,10 @@
 import socket
+import sys
 
 # Dinleyicinin çalıştığı adres. 127.0.0.1 = "kendi bilgisayarım".
-HEDEF = ("127.0.0.1", 5140)
+# İstersen başka bir hedef IP ver: python -m syslog.test_log_gonder 192.168.1.35
+# (Kendi ağ IP'ne yollarsan paketin kaynak IP'si de o olur -> bilinmeyen cihaz testi.)
+HEDEF = (sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1", 5140)
 
 # Gerçek cihazların yolladığı üç formattan örnekler (ASCII).
 # <PRI> = facility * 8 + severity; parser bunu çözüp severity'yi çıkarır.

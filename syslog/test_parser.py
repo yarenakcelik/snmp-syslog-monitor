@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from syslog_parser import parse
+from syslog.syslog_parser import parse
 
 # Sabit bir "ulaşma anı": testler her çalıştırmada aynı sonucu versin.
 ALINDI = datetime(2026, 10, 23, 15, 0, 0, tzinfo=timezone.utc)
