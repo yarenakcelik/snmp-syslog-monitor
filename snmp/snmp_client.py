@@ -1,6 +1,5 @@
-"""Aşama 1: tek bir cihaza SNMP ile bağlanıp OID okuma.
+"""Ham SNMP çağrıları: tek OID okuma (get) ve tablo satırı okuma (walk).
 
-Henüz veritabanına yazmıyor, sadece bağlantının çalıştığını doğruluyor.
 Test etmek için localhost'ta bir SNMP ajanı/simülatörü çalışıyor olmalı
 (örn. snmpsim, ya da Windows "SNMP Service" özelliği açık + community "public").
 """
@@ -13,6 +12,7 @@ from pysnmp.hlapi import (
     SnmpEngine,
     UdpTransportTarget,
     getCmd,
+    nextCmd,
 )
 
 # Standart OID'ler (MIB-2 / ucd-snmp-mib), tüm cihazlarda aynı:
@@ -39,6 +39,30 @@ def snmp_get(ip: str, oid: str, community: str = "public", port: int = 161, time
         raise ValueError(f"SNMP hatası: {error_status.prettyPrint()}")
 
     return var_binds[0][1]
+
+
+def snmp_walk_first(ip: str, base_oid: str, community: str = "public", port: int = 161, timeout: int = 2):
+    """base_oid altındaki tablonun ilk satırını okur.
+
+    CPU/RAM/trafik gibi değerler MIB-2'de tek değer değil, tablo (örn. ilk
+    çekirdek, ilk disk, ilk ağ arayüzü). Şimdilik ilk satırla yetiniyoruz;
+    birden fazla çekirdek/arayüzü ayırt etmek ileride gerekirse genişletilir.
+    """
+    iterator = nextCmd(
+        SnmpEngine(),
+        CommunityData(community, mpModel=1),
+        UdpTransportTarget((ip, port), timeout=timeout, retries=1),
+        ContextData(),
+        ObjectType(ObjectIdentity(base_oid)),
+        lexicographicMode=False,  # base_oid'in alt ağacından çıkınca dur
+    )
+    error_indication, error_status, _error_index, var_binds = next(iterator)
+
+    if error_indication or error_status or not var_binds:
+        return None
+
+    _oid, value = var_binds[0]
+    return value
 
 
 if __name__ == "__main__":
