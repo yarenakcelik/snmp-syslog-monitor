@@ -146,4 +146,37 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
 
+- 2026-10-26 — (Syslog) Veritabanı + REST API hazır, `syslog` dalı PR ile `main`'e
+  geliyor. Seni ilgilendirenler:
+  - **Entegrasyon (birlikte karar):** `snmp` dalında `snmp/api.py` kendi `FastAPI()`
+    uygulamasını ve kendi `/api/devices`'ını kuruyor; burada da `main.py` +
+    `common/devices_api.py` var. İkisi `main`'e girince iki uygulama / iki `/api/devices`
+    olur. Öneri: tek uygulama `main.py`; `snmp/api.py` → `APIRouter`; `/api/devices`
+    için senin versiyonun kalsın (son `status`/`cpu`/`ram` ile, durum zaten SNMP'nin
+    işi) ve `common/devices_api.py` silinsin; frontend'i `main.py` sunsun. Ayrıca
+    geçersiz parametre kodu (422 mi 400 mü), `error` değeri ve liste zarfı
+    (`page_size`, `pages`) için tek kural seçelim.
+  - **Ortak dosyalar:** `common/schema.sql` (3 tablo, §2'deki şema), `common/seed.sql`,
+    `common/db.py` (bağlantı `.env`'den; örnek: `.env.example`), `common/api_utils.py`,
+    `common/devices_api.py`, kökte `main.py`. Veritabanı adı: `netmon`.
+  - **Şemaya ek:** `devices.ip_address` UNIQUE. Syslog, kayıtlı olmayan bir IP'den log
+    gelirse cihazı `type='unknown'` ile otomatik ekliyor (log kaybolmasın diye).
+    SNMP tarafı bu cihazları sorgulamak istemezse `type='unknown'` olanları atlayabilir.
+  - **Çalıştırma:** listener ve API **iki ayrı program**, sadece DB üzerinden haberleşir.
+    API: `uvicorn main:app --reload` (belge: http://127.0.0.1:8000/docs).
+    Syslog dinleyici: `python -m syslog.listener`. SNMP poller da ayrı program olabilir.
+  - **Yeni uç eklemek:** kendi dosyanda `APIRouter` tanımla (ör. `snmp/api.py`,
+    prefix `/api/metrics`), `main.py`'ye tek satır ekle: `app.include_router(...)`.
+  - **Liste zarfı (§3):** `{ "items": [...], "total", "page", "page_size", "pages" }`.
+    `common/api_utils.fetch_page()` bunu hazır yapıyor. `page` ≥ 1, ek olarak
+    `page_size` (1–200) parametresi var.
+  - **Tarih:** `common/api_utils.iso_utc()` → `2026-10-17T18:04:21Z`. Filtrede
+    `start <= t < end`; saat dilimi yazılmamış tarih UTC sayılır.
+  - **Hatalar (§3):** tüm hatalar `{ "error": "Not Found", "detail": "..." }` formatında
+    (404 / 422 / 500). 500'de iç ayrıntı istemciye gösterilmez.
+- 2026-10-23 — (Syslog) Dinleyici + ayrıştırıcı hazır (`syslog` dalı). Severity
+  isimleri RFC 5424'e göre: emergency, alert, critical, error, warning, notice,
+  info, debug — `logs.severity` ve `?severity=` filtresi bu değerleri alacak.
+  Syslog cihazı paketin kaynak IP'sinden `devices.ip_address` ile eşleştiriyor;
+  bu yüzden seed verisindeki IP'ler cihazların gerçek IP'leri olmalı.
 - 2026-10-17 — Proje başladı, repo açıldı, kararlar bu dosyaya yazıldı.
