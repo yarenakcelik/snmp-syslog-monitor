@@ -146,6 +146,26 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
 
+- 2026-10-26 — (Syslog) Veritabanı + REST API hazır (`syslog` dalı, henüz `main`'de
+  değil; ortak dosyalar PR ile gelecek). Seni ilgilendirenler:
+  - **Ortak dosyalar:** `common/schema.sql` (3 tablo, §2'deki şema), `common/seed.sql`,
+    `common/db.py` (bağlantı `.env`'den; örnek: `.env.example`), `common/api_utils.py`,
+    `common/devices_api.py`, kökte `main.py`. Veritabanı adı: `netmon`.
+  - **Şemaya ek:** `devices.ip_address` UNIQUE. Syslog, kayıtlı olmayan bir IP'den log
+    gelirse cihazı `type='unknown'` ile otomatik ekliyor (log kaybolmasın diye).
+    SNMP tarafı bu cihazları sorgulamak istemezse `type='unknown'` olanları atlayabilir.
+  - **Çalıştırma:** listener ve API **iki ayrı program**, sadece DB üzerinden haberleşir.
+    API: `uvicorn main:app --reload` (belge: http://127.0.0.1:8000/docs).
+    Syslog dinleyici: `python -m syslog.listener`. SNMP poller da ayrı program olabilir.
+  - **Yeni uç eklemek:** kendi dosyanda `APIRouter` tanımla (ör. `snmp/api.py`,
+    prefix `/api/metrics`), `main.py`'ye tek satır ekle: `app.include_router(...)`.
+  - **Liste zarfı (§3):** `{ "items": [...], "total", "page", "page_size", "pages" }`.
+    `common/api_utils.fetch_page()` bunu hazır yapıyor. `page` ≥ 1, ek olarak
+    `page_size` (1–200) parametresi var.
+  - **Tarih:** `common/api_utils.iso_utc()` → `2026-10-17T18:04:21Z`. Filtrede
+    `start <= t < end`; saat dilimi yazılmamış tarih UTC sayılır.
+  - **Hatalar (§3):** tüm hatalar `{ "error": "Not Found", "detail": "..." }` formatında
+    (404 / 422 / 500). 500'de iç ayrıntı istemciye gösterilmez.
 - 2026-10-23 — (Syslog) Dinleyici + ayrıştırıcı hazır (`syslog` dalı). Severity
   isimleri RFC 5424'e göre: emergency, alert, critical, error, warning, notice,
   info, debug — `logs.severity` ve `?severity=` filtresi bu değerleri alacak.
