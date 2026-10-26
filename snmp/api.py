@@ -31,7 +31,10 @@ def error_response(status_code: int, error: str, detail: str) -> JSONResponse:
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(_request: Request, exc: RequestValidationError):
-    return error_response(400, "invalid_request", str(exc))
+    # exc.errors() ham pydantic hatalarini (dosya yolu, stack izi gibi
+    # sizan bilgiler olmadan) sade bir listeye cevirir.
+    details = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors())
+    return error_response(400, "invalid_request", details)
 
 
 @app.exception_handler(Exception)
@@ -98,9 +101,9 @@ def list_devices(page: int = Query(1, ge=1)):
 SELECT_METRICS = """
     SELECT id, device_id, timestamp, status, cpu, ram, uptime, traffic_in, traffic_out
     FROM metrics
-    WHERE (%(device_id)s IS NULL OR device_id = %(device_id)s)
-      AND (%(start)s IS NULL OR timestamp >= %(start)s)
-      AND (%(end)s IS NULL OR timestamp <= %(end)s)
+    WHERE (%(device_id)s::integer IS NULL OR device_id = %(device_id)s::integer)
+      AND (%(start)s::timestamptz IS NULL OR timestamp >= %(start)s::timestamptz)
+      AND (%(end)s::timestamptz IS NULL OR timestamp <= %(end)s::timestamptz)
     ORDER BY timestamp DESC
     LIMIT %(limit)s OFFSET %(offset)s
 """
@@ -108,9 +111,9 @@ SELECT_METRICS = """
 COUNT_METRICS = """
     SELECT COUNT(*) AS total
     FROM metrics
-    WHERE (%(device_id)s IS NULL OR device_id = %(device_id)s)
-      AND (%(start)s IS NULL OR timestamp >= %(start)s)
-      AND (%(end)s IS NULL OR timestamp <= %(end)s)
+    WHERE (%(device_id)s::integer IS NULL OR device_id = %(device_id)s::integer)
+      AND (%(start)s::timestamptz IS NULL OR timestamp >= %(start)s::timestamptz)
+      AND (%(end)s::timestamptz IS NULL OR timestamp <= %(end)s::timestamptz)
 """
 
 
