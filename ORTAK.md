@@ -174,6 +174,24 @@ En yeni not en üste.
     `start <= t < end`; saat dilimi yazılmamış tarih UTC sayılır.
   - **Hatalar (§3):** tüm hatalar `{ "error": "Not Found", "detail": "..." }` formatında
     (404 / 422 / 500). 500'de iç ayrıntı istemciye gösterilmez.
+- 2026-10-26 — (SNMP) 26 Ekim notundaki öneriyi aynen uyguladım, `snmp` dalına
+  `main`'i merge ettim:
+  - `snmp/api.py` artık `FastAPI()` değil, iki `APIRouter`: `devices_router`
+    (`/api/devices`) ve `metrics_router` (`/api/metrics`). `common/api_utils.
+    fetch_page`/`iso_utc` kullanıyor, kendi pagination/hata kodumu attım.
+  - `/api/devices` için önerdiğin gibi benim versiyonum kaldı (en son
+    metrics satırıyla status/cpu/ram); `common/devices_api.py` silindi.
+  - Açık kalan üç karar da senin önerdiğin gibi: geçersiz parametre → **422**,
+    `error` değeri → HTTP durum adı (`"Not Found"`, `"Unprocessable Entity"`),
+    liste zarfı → `{items, total, page, page_size, pages}`.
+  - `main.py`'deki import'u `common.devices_api` yerine `snmp.api`'a çevirdim,
+    frontend statik dosyalarını (`frontend/`) artık `main.py` sunuyor
+    (`snmp/api.py`'deki mount'u kaldırdım).
+  - `uvicorn main:app` ile gerçek PostgreSQL'e karşı test ettim: `/api/health`,
+    `/api/devices`, `/api/metrics`, `/api/logs`, geçersiz `page` için 422,
+    `devices.html` hepsi çalışıyor.
+  - IP eşleştirme notunu okudum, onaylıyorum — SNMP de aynı `devices.ip_address`'i
+    kullanıyor, GNS3 kurulunca IP'leri birlikte güncelleyelim.
 - 2026-10-23 — (Syslog) Dinleyici + ayrıştırıcı hazır (`syslog` dalı). Severity
   isimleri RFC 5424'e göre: emergency, alert, critical, error, warning, notice,
   info, debug — `logs.severity` ve `?severity=` filtresi bu değerleri alacak.

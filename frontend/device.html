@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Cihaz Detayı - Ağ İzleme</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a href="devices.html">Cihazlar (SNMP)</a>
+        <a href="#">Loglar (Syslog)</a>
+        <a href="#">Dashboard</a>
+    </header>
+    <main>
+        <h1 id="baslik">Cihaz Detayı</h1>
+        <p id="hata" class="error"></p>
+        <p id="durum"></p>
+        <h2>Son ölçümler</h2>
+        <table id="tablo">
+            <thead>
+                <tr>
+                    <th>Zaman</th>
+                    <th>Durum</th>
+                    <th>CPU</th>
+                    <th>RAM</th>
+                    <th>Uptime</th>
+                    <th>Trafik (giren/çıkan)</th>
+                </tr>
+            </thead>
+            <tbody id="govde"></tbody>
+        </table>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(location.search);
+        const deviceId = params.get("id");
+
+        async function yukle() {
+            const hata = document.getElementById("hata");
+            if (!deviceId) {
+                hata.textContent = "Cihaz id'si belirtilmedi (?id=...)";
+                return;
+            }
+            try {
+                const res = await fetch(`/api/metrics?device_id=${deviceId}`);
+                if (!res.ok) {
+                    const body = await res.json();
+                    hata.textContent = `Hata: ${body.detail || body.error}`;
+                    return;
+                }
+                hata.textContent = "";
+                const data = await res.json();
+                document.getElementById("baslik").textContent = `Cihaz #${deviceId} Detayı`;
+
+                const govde = document.getElementById("govde");
+                govde.innerHTML = "";
+                for (const m of data.items) {
+                    const durum = m.status || "unknown";
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${m.timestamp}</td>
+                        <td><span class="badge ${durum}">${durum}</span></td>
+                        <td>${m.cpu ?? "-"}</td>
+                        <td>${m.ram ?? "-"}</td>
+                        <td>${m.uptime ?? "-"}</td>
+                        <td>${m.traffic_in ?? "-"} / ${m.traffic_out ?? "-"}</td>
+                    `;
+                    govde.appendChild(tr);
+                }
+
+                if (data.items.length > 0) {
+                    const son = data.items[0];
+                    document.getElementById("durum").textContent =
+                        `Güncel durum: ${son.status} (${son.timestamp})`;
+                }
+            } catch (e) {
+                hata.textContent = "Sunucuya bağlanılamadı: " + e;
+            }
+        }
+
+        yukle();
+        setInterval(yukle, 10000);
+    </script>
+</body>
+</html>
