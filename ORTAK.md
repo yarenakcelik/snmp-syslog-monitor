@@ -146,8 +146,16 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
 
-- 2026-10-26 — (Syslog) Veritabanı + REST API hazır (`syslog` dalı, henüz `main`'de
-  değil; ortak dosyalar PR ile gelecek). Seni ilgilendirenler:
+- 2026-10-26 — (Syslog) Veritabanı + REST API hazır, `syslog` dalı PR ile `main`'e
+  geliyor. Seni ilgilendirenler:
+  - **Entegrasyon (birlikte karar):** `snmp` dalında `snmp/api.py` kendi `FastAPI()`
+    uygulamasını ve kendi `/api/devices`'ını kuruyor; burada da `main.py` +
+    `common/devices_api.py` var. İkisi `main`'e girince iki uygulama / iki `/api/devices`
+    olur. Öneri: tek uygulama `main.py`; `snmp/api.py` → `APIRouter`; `/api/devices`
+    için senin versiyonun kalsın (son `status`/`cpu`/`ram` ile, durum zaten SNMP'nin
+    işi) ve `common/devices_api.py` silinsin; frontend'i `main.py` sunsun. Ayrıca
+    geçersiz parametre kodu (422 mi 400 mü), `error` değeri ve liste zarfı
+    (`page_size`, `pages`) için tek kural seçelim.
   - **Ortak dosyalar:** `common/schema.sql` (3 tablo, §2'deki şema), `common/seed.sql`,
     `common/db.py` (bağlantı `.env`'den; örnek: `.env.example`), `common/api_utils.py`,
     `common/devices_api.py`, kökte `main.py`. Veritabanı adı: `netmon`.
