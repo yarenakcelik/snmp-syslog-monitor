@@ -26,7 +26,15 @@ def poll_once(conn):
         devices = cur.fetchall()
 
     for device_id, ip, name in devices:
-        metric = collect(ip)
+        # collect() tek bir cihazda garip/bozuk bir SNMP cevabıyla patlarsa
+        # (pysnmp içi bir hata), bu cihazı atlayıp diğerlerine geçmeliyiz --
+        # tek bozuk cihaz yüzünden tüm izleme durmasın.
+        try:
+            metric = collect(ip)
+        except Exception as e:
+            print(f"{name} ({ip}) -> SNMP hatasi, atlaniyor: {e}")
+            continue
+
         zaman = metric["timestamp"].strftime("%Y-%m-%dT%H:%M:%SZ")  # UTC + ISO 8601
         print(
             f"{zaman} {name} ({ip}) -> {metric['status']} "
