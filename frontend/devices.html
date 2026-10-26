@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Cihazlar - Ağ İzleme</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a href="devices.html">Cihazlar (SNMP)</a>
+        <a href="#">Loglar (Syslog)</a>
+        <a href="#">Dashboard</a>
+    </header>
+    <main>
+        <h1>Cihazlar</h1>
+        <p id="hata" class="error"></p>
+        <table id="tablo">
+            <thead>
+                <tr>
+                    <th>Cihaz</th>
+                    <th>IP</th>
+                    <th>Tür</th>
+                    <th>Durum</th>
+                    <th>CPU</th>
+                    <th>RAM</th>
+                    <th>Uptime</th>
+                    <th>Son görülme</th>
+                </tr>
+            </thead>
+            <tbody id="govde"></tbody>
+        </table>
+    </main>
+
+    <script>
+        async function yukle() {
+            const hata = document.getElementById("hata");
+            try {
+                const res = await fetch("/api/devices");
+                if (!res.ok) {
+                    const body = await res.json();
+                    hata.textContent = `Hata: ${body.detail || body.error}`;
+                    return;
+                }
+                hata.textContent = "";
+                const data = await res.json();
+                const govde = document.getElementById("govde");
+                govde.innerHTML = "";
+                for (const d of data.items) {
+                    const durum = d.status || "unknown";
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td><a class="device-link" href="device.html?id=${d.id}">${d.name}</a></td>
+                        <td>${d.ip_address}</td>
+                        <td>${d.type}</td>
+                        <td><span class="badge ${durum}">${durum}</span></td>
+                        <td>${d.cpu ?? "-"}</td>
+                        <td>${d.ram ?? "-"}</td>
+                        <td>${d.uptime ?? "-"}</td>
+                        <td>${d.last_seen ?? "-"}</td>
+                    `;
+                    govde.appendChild(tr);
+                }
+            } catch (e) {
+                hata.textContent = "Sunucuya bağlanılamadı: " + e;
+            }
+        }
+
+        yukle();
+        setInterval(yukle, 10000); // 10 saniyede bir yenile
+    </script>
+</body>
+</html>

@@ -13,10 +13,15 @@ tarafı verir). /api/devices bu yüzden devices ile en son metrics
 satırını LEFT JOIN LATERAL ile birleştirir.
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg.rows import dict_row
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 from common.db import get_connection
 
@@ -149,6 +154,11 @@ def list_metrics(
         for row in rows
     ]
     return {"items": items, "total": total, "page": page}
+
+
+# API rotaları yukarıda tanımlandı; statik dosya sunumu en sonda
+# çünkü "/" altındaki eşleşmeyen her şey buraya düşüyor, /api/* değil.
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 
 if __name__ == "__main__":
