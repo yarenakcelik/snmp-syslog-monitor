@@ -59,5 +59,12 @@ if __name__ == "__main__":
     conn = get_connection()
     print(f"SNMP poller {POLL_INTERVAL_SECONDS}s aralıkla çalışıyor... (durdurmak için Ctrl+C)")
     while True:
-        conn = poll_once(conn)
+        # Veritabanı bir süre kapalı kalsa bile poller kapanmaz, sonraki turda
+        # yeniden bağlanmayı dener.
+        try:
+            if conn.closed:
+                conn = get_connection()
+            conn = poll_once(conn)
+        except psycopg.Error as e:
+            print(f"!! veritabani hatasi, {POLL_INTERVAL_SECONDS}s sonra tekrar denenecek: {e}")
         time.sleep(POLL_INTERVAL_SECONDS)
