@@ -101,7 +101,8 @@ Başta elle birkaç cihaz eklenir (seed verisi). İstenirse sonradan arayüzden 
   (Syslog için log üreten betik, SNMP için simülatör). Hızlı, kurulumsuz.
 - **Doğrulama + demo:** sanal Cisco ortamı — **GNS3 / CML** (Packet Tracer değil,
   çünkü gerçek syslog/SNMP yollaması lazım).
-- Sanal Cisco'yu çalıştıracak bilgisayar: **???** (RAM'i yeten kişi)
+- Sanal Cisco'yu çalıştıracak bilgisayar: **Kapsam dışı** (2026-12-15 kararı:
+  zaman yetmediği için GNS3/gerçek Cisco iptal, demo simülatör/test verisiyle).
 
 ---
 
@@ -145,6 +146,22 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
+
+- 2026-12-16 — (Syslog) Log ekranı hazır, `syslog` dalında. Seni ilgilendirenler:
+  - **PR #4 main'e girdi** (69e89fa). Web arayüzünden değil komut satırından
+    merge edildi (`--no-ff`, merge commit var, `snmp` dalı silinmedi). Sonuç aynı,
+    ama "main'e doğrudan yazmama" kuralı gereği haberin olsun.
+  - **`devices.html` ve `device.html`'de tek satır değişti:** menüdeki
+    "Loglar (Syslog)" artık `href="#"` değil `logs.html`. Üç sayfada menü aynı.
+  - **`frontend/logs.html`:** filtreler (cihaz, severity, başlangıç/bitiş UTC),
+    Önceki/Sonraki sayfalama, 5 sn'de bir yenileme. Severity renkleri sayfa içi
+    `<style>`'da; `style.css`'e dokunmadım.
+  - **Parser:** hostname artık sadece `[A-Za-z0-9._-]` (en fazla 255). Uymayan
+    hostname atılır, otomatik eklenen cihaz IP'siyle adlanır. XSS'in syslog yarısı.
+  - **`baslat.ps1` (kökte):** listener + API ayrı pencerelerde açılır, log ekranı
+    tarayıcıda açılır. `-Poller` ile SNMP poller da açılır:
+    `powershell -ExecutionPolicy Bypass -File .\baslat.ps1 -Poller`
+  - Sanal Cisco satırı (§5) "kapsam dışı" yapıldı. **Grup bilgileri (§0) hâlâ ???**.
 
 - 2026-10-26 — (Syslog) Veritabanı + REST API hazır, `syslog` dalı PR ile `main`'e
   geliyor. Seni ilgilendirenler:
