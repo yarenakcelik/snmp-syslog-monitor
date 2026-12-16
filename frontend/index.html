@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard - Ağ İzleme</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        #kartlar { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .kart { background: white; padding: 12px 20px; border-radius: 6px; min-width: 140px; }
+        .kart .sayi { font-size: 2em; font-weight: bold; }
+        .kart .etiket { color: #555; }
+        .kart.kirmizi .sayi { color: #dc2626; }
+        .kart.yesil .sayi { color: #16a34a; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="devices.html">Cihazlar (SNMP)</a>
+        <a href="logs.html">Loglar (Syslog)</a>
+        <a href="index.html">Dashboard</a>
+    </header>
+    <main>
+        <h1>Dashboard</h1>
+        <p id="hata" class="error"></p>
+
+        <div id="kartlar">
+            <div class="kart"><div class="sayi" id="k-cihaz">-</div><div class="etiket">Toplam cihaz</div></div>
+            <div class="kart yesil"><div class="sayi" id="k-online">-</div><div class="etiket">Çevrimiçi</div></div>
+            <div class="kart kirmizi"><div class="sayi" id="k-offline">-</div><div class="etiket">Çevrimdışı</div></div>
+            <div class="kart"><div class="sayi" id="k-bilinmiyor">-</div><div class="etiket">Durumu bilinmiyor</div></div>
+            <div class="kart"><div class="sayi" id="k-log">-</div><div class="etiket">Toplam log</div></div>
+            <div class="kart kirmizi"><div class="sayi" id="k-kritik">-</div><div class="etiket">Kritik log (emergency…error)</div></div>
+        </div>
+
+        <h2>Son 10 log</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Zaman (UTC)</th>
+                    <th>Cihaz</th>
+                    <th>Severity</th>
+                    <th>Mesaj</th>
+                </tr>
+            </thead>
+            <tbody id="govde"></tbody>
+        </table>
+        <p><a class="device-link" href="logs.html">Tüm loglar &raquo;</a></p>
+    </main>
+
+    <script>
+        // Yeni API ucu yok: sayılar mevcut uçların "total" alanından geliyor.
+        // page_size=1 ile istiyoruz, çünkü satırlara değil sadece toplama
+        // ihtiyacımız var. Dışarıdan gelen her değer textContent ile basılıyor.
+        const $ = (id) => document.getElementById(id);
+
+        async function getJson(url) {
+            const res = await fetch(url);
+            const body = await res.json();
+            if (!res.ok) throw new Error(body.detail || body.error);
+            return body;
+        }
+
+        function td(text) {
+            const cell = document.createElement("td");
+            cell.textContent = text;
+            return cell;
+        }
+
+        const KRITIK = ["emergency", "alert", "critical", "error"];
+
+        async function yukle() {
+            try {
+                // Promise.all: istekleri sırayla değil aynı anda gönderir,
+                // hepsi gelince devam eder.
+                const [cihazlar, loglar, son, ...kritikler] = await Promise.all([
+                    getJson("/api/devices?page_size=200"),
+                    getJson("/api/logs?page_size=1"),
+                    getJson("/api/logs?page_size=10"),
+                    ...KRITIK.map((s) => getJson(`/api/logs?severity=${s}&page_size=1`)),
+                ]);
+                $("hata").textContent = "";
+
+                // Online/offline durumunu SNMP tarafı belirliyor (ORTAK.md).
+                const online = cihazlar.items.filter((d) => d.status === "online").length;
+                const offline = cihazlar.items.filter((d) => d.status === "offline").length;
+                $("k-cihaz").textContent = cihazlar.total;
+                $("k-online").textContent = online;
+                $("k-offline").textContent = offline;
+                // Henüz SNMP ile sorgulanmamış cihazların durumu yok (null).
+                $("k-bilinmiyor").textContent = cihazlar.total - online - offline;
+                $("k-log").textContent = loglar.total;
+                $("k-kritik").textContent = kritikler.reduce((top, k) => top + k.total, 0);
+
+                const govde = $("govde");
+                govde.replaceChildren();
+                for (const log of son.items) {
+                    const tr = document.createElement("tr");
+                    tr.appendChild(td(log.timestamp));
+                    tr.appendChild(td(`${log.device_name} (${log.device_ip})`));
+                    const sevHucresi = document.createElement("td");
+                    const badge = document.createElement("span");
+                    badge.className = `badge ${log.severity}`;
+                    badge.textContent = log.severity;
+                    sevHucresi.appendChild(badge);
+                    tr.appendChild(sevHucresi);
+                    tr.appendChild(td(log.message));
+                    govde.appendChild(tr);
+                }
+            } catch (e) {
+                $("hata").textContent = "Veri alınamadı: " + e.message;
+            }
+        }
+
+        yukle();
+        setInterval(yukle, 5000);
+    </script>
+</body>
+</html>

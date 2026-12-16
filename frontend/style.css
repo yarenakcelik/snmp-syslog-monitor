@@ -50,6 +50,14 @@ th {
 .badge.offline { background: #dc2626; }
 .badge.unknown { background: #9ca3af; }
 
+/* Syslog severity renkleri (logs.html ve index.html kullanir) */
+.badge.emergency, .badge.alert, .badge.critical { background: #dc2626; }
+.badge.error   { background: #ea580c; }
+.badge.warning { background: #facc15; color: #222; }
+.badge.notice  { background: #2563eb; }
+.badge.info    { background: #6b7280; }
+.badge.debug   { background: #d1d5db; color: #222; }
+
 a.device-link {
     color: #2563eb;
     text-decoration: none;

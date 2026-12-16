@@ -1,5 +1,5 @@
 # Demo baslatma betigi: listener'i ve API'yi (uvicorn) ayri pencerelerde acar,
-# sonra log ekranini tarayicida acar.
+# sonra Dashboard'u tarayicida acar.
 #
 # Calistirma (proje kokunde):
 #   powershell -ExecutionPolicy Bypass -File .\baslat.ps1
@@ -40,6 +40,6 @@ if ($Poller) {
 
 # uvicorn'un acilmasi icin kisa bir bekleme, sonra tarayici.
 Start-Sleep -Seconds 3
-Start-Process "http://127.0.0.1:8000/logs.html"
+Start-Process "http://127.0.0.1:8000/"
 
 Write-Host "Baslatildi. Durdurmak icin acilan pencerelerde Ctrl+C." -ForegroundColor Green

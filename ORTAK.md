@@ -147,6 +147,16 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
 
+- 2026-12-16 — (Ortak) Dashboard hazır, `syslog` dalında:
+  - **`frontend/index.html`** — `/` artık 404 değil, Dashboard açıyor. Yeni API ucu
+    eklenmedi; kartlar `/api/devices` ve `/api/logs` cevaplarındaki `total`'dan.
+    Çevrimiçi/çevrimdışı sayısı senin `status` alanından; `null` olanlar
+    "Durumu bilinmiyor" kartında.
+  - **`style.css`'e ekleme:** syslog severity renkleri (`.badge.critical` vb.) buraya
+    taşındı, mevcut kurallara dokunulmadı.
+  - **Menü:** dört sayfada da aynı; "Dashboard" artık `index.html`
+    (`devices.html` ve `device.html`'de yine sadece bu satır değişti).
+
 - 2026-12-16 — (Syslog) Log ekranı hazır, `syslog` dalında. Seni ilgilendirenler:
   - **PR #4 main'e girdi** (69e89fa). Web arayüzünden değil komut satırından
     merge edildi (`--no-ff`, merge commit var, `snmp` dalı silinmedi). Sonuç aynı,
