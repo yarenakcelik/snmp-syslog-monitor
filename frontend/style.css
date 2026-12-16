@@ -63,6 +63,6 @@ a.device-link {
     text-decoration: none;
 }
 
-.error {
+p.error {
     color: #dc2626;
 }
