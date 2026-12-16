@@ -50,6 +50,26 @@ class ParserTest(unittest.TestCase):
             self.assertIn(log["severity"], ["notice", "info"])
             self.assertEqual(log["source_ip"], IP)
 
+    def test_zararli_hostname_atilir(self):
+        # XSS denemesi: hostname HTML etiketi. Hostname atilmali, log kaybolmamali.
+        log = parse("<14>Oct 26 12:00:00 <img/src=x/onerror=alert(1)> test", IP, ALINDI)
+        self.assertIsNone(log["hostname"])
+        self.assertEqual(log["message"], "test")
+        self.assertEqual(log["source_ip"], IP)          # cihaz yine IP'den bulunur
+
+        log = parse('<165>1 2026-10-23T18:04:21Z R1"onload=x - - - - Disk 91%', IP, ALINDI)
+        self.assertIsNone(log["hostname"])
+        self.assertEqual(log["message"], "Disk 91%")
+
+    def test_gecerli_hostname_korunur(self):
+        for host in ["R1", "Router-01", "core_sw.lab.local", "10.0.0.1"]:
+            log = parse(f"<14>Oct 26 12:00:00 {host} test", IP, ALINDI)
+            self.assertEqual(log["hostname"], host)
+
+    def test_cok_uzun_hostname_atilir(self):
+        log = parse("<14>Oct 26 12:00:00 " + "a" * 256 + " test", IP, ALINDI)
+        self.assertIsNone(log["hostname"])
+
 
 if __name__ == "__main__":
     unittest.main()

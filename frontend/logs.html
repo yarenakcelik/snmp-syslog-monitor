@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Loglar - Ağ İzleme</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        #filtreler, #sayfalama { margin: 12px 0; }
+        #filtreler label { margin-right: 12px; }
+        #sayfalama button { margin-right: 8px; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="devices.html">Cihazlar (SNMP)</a>
+        <a href="logs.html">Loglar (Syslog)</a>
+        <a href="index.html">Dashboard</a>
+    </header>
+    <main>
+        <h1>Loglar</h1>
+
+        <form id="filtreler">
+            <label>Cihaz
+                <select id="f-cihaz">
+                    <option value="">Tümü</option>
+                </select>
+            </label>
+            <label>Severity
+                <select id="f-severity">
+                    <option value="">Tümü</option>
+                    <option>emergency</option>
+                    <option>alert</option>
+                    <option>critical</option>
+                    <option>error</option>
+                    <option>warning</option>
+                    <option>notice</option>
+                    <option>info</option>
+                    <option>debug</option>
+                </select>
+            </label>
+            <label>Başlangıç (UTC) <input type="datetime-local" id="f-start"></label>
+            <label>Bitiş (UTC) <input type="datetime-local" id="f-end"></label>
+            <button type="submit">Filtrele</button>
+            <button type="button" id="temizle">Temizle</button>
+            <label><input type="checkbox" id="oto" checked> 5 sn'de bir yenile</label>
+        </form>
+
+        <p id="hata" class="error"></p>
+        <p id="ozet"></p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Zaman (UTC)</th>
+                    <th>Cihaz</th>
+                    <th>Severity</th>
+                    <th>Mesaj</th>
+                </tr>
+            </thead>
+            <tbody id="govde"></tbody>
+        </table>
+
+        <div id="sayfalama">
+            <button type="button" id="onceki">&laquo; Önceki</button>
+            <button type="button" id="sonraki">Sonraki &raquo;</button>
+            <span id="sayfa-bilgi"></span>
+        </div>
+    </main>
+
+    <script>
+        // Bu sayfadaki her değer (mesaj, cihaz adı...) ağdaki bir cihazdan
+        // geliyor, yani güvenilmez. Hepsini textContent ile basıyoruz:
+        // tarayıcı onları HTML olarak yorumlamaz, sadece düz yazı gösterir.
+        function td(text) {
+            const cell = document.createElement("td");
+            cell.textContent = text;
+            return cell;
+        }
+
+        const $ = (id) => document.getElementById(id);
+
+        // Sayfanın durumu: "Filtrele"ye basıldığında uygulanan filtreler ve
+        // şu anki sayfa. Sayfalama düğmeleri kutulardaki yarım yazılmış
+        // değerleri değil, en son uygulanan filtreyi kullanır.
+        let filtre = {};
+        let sayfa = 1;
+
+        // datetime-local kutusu "2026-12-16T12:00" verir; API'ye UTC olduğunu
+        // söylemek için sonuna saniye ve "Z" ekliyoruz.
+        function utc(deger) {
+            return deger ? deger + ":00Z" : "";
+        }
+
+        function filtreleriOku() {
+            return {
+                device_id: $("f-cihaz").value,
+                severity: $("f-severity").value,
+                start: utc($("f-start").value),
+                end: utc($("f-end").value),
+            };
+        }
+
+        // Cihaz açılır listesini /api/devices'tan doldurur.
+        async function cihazlariYukle() {
+            try {
+                const res = await fetch("/api/devices?page_size=200");
+                if (!res.ok) return;
+                const body = await res.json();
+                for (const d of body.items) {
+                    const opt = document.createElement("option");
+                    opt.value = d.id;
+                    opt.textContent = `${d.name} (${d.ip_address})`;
+                    $("f-cihaz").appendChild(opt);
+                }
+            } catch (e) {
+                // Liste dolmazsa sayfa yine çalışır, sadece "Tümü" kalır.
+            }
+        }
+
+        async function yukle() {
+            // URLSearchParams sorgu metnini kurar ve özel karakterleri
+            // kodlar (encode). Boş filtreleri hiç eklemiyoruz.
+            const params = new URLSearchParams();
+            for (const [ad, deger] of Object.entries(filtre)) {
+                if (deger) params.set(ad, deger);
+            }
+            params.set("page", sayfa);
+            params.set("page_size", 20);   // ekranda sayfa başına 20 log
+
+            const hata = $("hata");
+            try {
+                const res = await fetch("/api/logs?" + params);
+                const body = await res.json();
+                if (!res.ok) {
+                    hata.textContent = `Hata: ${body.detail || body.error}`;
+                    return;
+                }
+                hata.textContent = "";
+                $("ozet").textContent =
+                    `Filtreye uyan ${body.total} log var.`;
+
+                const govde = $("govde");
+                govde.replaceChildren();               // eski satırları sil
+                for (const log of body.items) {
+                    const tr = document.createElement("tr");
+                    tr.appendChild(td(log.timestamp));
+                    tr.appendChild(td(`${log.device_name} (${log.device_ip})`));
+
+                    const sevHucresi = document.createElement("td");
+                    const badge = document.createElement("span");
+                    badge.className = `badge ${log.severity}`;   // ör. "badge critical"
+                    badge.textContent = log.severity;
+                    sevHucresi.appendChild(badge);
+                    tr.appendChild(sevHucresi);
+
+                    tr.appendChild(td(log.message));
+                    govde.appendChild(tr);
+                }
+
+                // pages 0 olabilir (hiç log yoksa); en az 1 sayfa gösteriyoruz.
+                const toplamSayfa = Math.max(body.pages, 1);
+                $("sayfa-bilgi").textContent = `Sayfa ${body.page} / ${toplamSayfa}`;
+                $("onceki").disabled = body.page <= 1;
+                $("sonraki").disabled = body.page >= toplamSayfa;
+            } catch (e) {
+                hata.textContent = "Sunucuya bağlanılamadı: " + e;
+            }
+        }
+
+        // "submit" olayı: Filtrele'ye basınca ya da bir kutuda Enter'a basınca.
+        // preventDefault, formun sayfayı yeniden yüklemesini engeller.
+        $("filtreler").addEventListener("submit", (olay) => {
+            olay.preventDefault();
+            filtre = filtreleriOku();
+            sayfa = 1;                     // filtre değişince ilk sayfaya dön
+            yukle();
+        });
+
+        $("temizle").addEventListener("click", () => {
+            $("filtreler").reset();
+            filtre = {};
+            sayfa = 1;
+            yukle();
+        });
+
+        $("onceki").addEventListener("click", () => { sayfa--; yukle(); });
+        $("sonraki").addEventListener("click", () => { sayfa++; yukle(); });
+
+        // Demoda yeni loglar kendiliğinden düşsün diye periyodik yenileme.
+        setInterval(() => {
+            if ($("oto").checked) yukle();
+        }, 5000);
+
+        cihazlariYukle();
+        yukle();
+    </script>
+</body>
+</html>

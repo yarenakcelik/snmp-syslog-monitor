@@ -46,6 +46,12 @@ RFC3164_RE = re.compile(
     re.DOTALL,
 )
 
+# Gecerli hostname: sadece harf, rakam, nokta, alt cizgi, tire; en fazla 255 karakter.
+# Beyaz liste: listede olmayan her karakter (<, >, ", ', bosluk...) reddedilir.
+# Hostname disaridan, dogrulanmamis bir UDP paketinden geliyor ve devices.name'e
+# yaziliyor; "<img onerror=...>" gibi bir ad ekranda XSS'e yol acabilir.
+HOSTNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,255}$")
+
 
 def parse(raw, source_ip, received_at=None):
     """Ham syslog satirini sozluge cevirir. Hicbir girdide hata firlatmaz.
@@ -95,11 +101,23 @@ def parse(raw, source_ip, received_at=None):
         "severity": SEVERITY_NAMES[severity_code],
         "severity_code": severity_code,
         "facility": facility,
-        "hostname": hostname,
+        "hostname": _clean_hostname(hostname),
         "source_ip": source_ip,
         "message": message.strip(),
         "format": fmt,
     }
+
+
+def _clean_hostname(value):
+    """Gecerli hostname'i oldugu gibi, gecersizini None dondurur.
+
+    Gecersiz karakterleri silip "temizlemiyoruz": "R1<script>" -> "R1script"
+    yaniltici bir cihaz adi olurdu. Hostname atilinca bir sey kaybolmaz;
+    cihaz zaten kaynak IP'den taniniyor, log mesaji da oldugu gibi kaliyor.
+    """
+    if value is not None and HOSTNAME_RE.match(value):
+        return value
+    return None
 
 
 def _nil(value):
