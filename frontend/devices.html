@@ -32,6 +32,18 @@
     </main>
 
     <script>
+        // Hücreleri innerHTML ile değil textContent ile dolduruyoruz: cihaz adı
+        // gibi alanlar syslog tarafından bilinmeyen bir IP'den otomatik
+        // eklenebiliyor (log mesajındaki hostname'den geliyor), yani güvenilmez
+        // bir kaynaktan. innerHTML kullanırsak içine gizlenmiş bir <script>
+        // tarayıcıda çalışabilirdi (XSS). textContent hiçbir zaman HTML olarak
+        // yorumlamaz, sadece düz yazı basar.
+        function td(text) {
+            const cell = document.createElement("td");
+            cell.textContent = text;
+            return cell;
+        }
+
         async function yukle() {
             const hata = document.getElementById("hata");
             try {
@@ -48,16 +60,30 @@
                 for (const d of data.items) {
                     const durum = d.status || "unknown";
                     const tr = document.createElement("tr");
-                    tr.innerHTML = `
-                        <td><a class="device-link" href="device.html?id=${d.id}">${d.name}</a></td>
-                        <td>${d.ip_address}</td>
-                        <td>${d.type}</td>
-                        <td><span class="badge ${durum}">${durum}</span></td>
-                        <td>${d.cpu ?? "-"}</td>
-                        <td>${d.ram ?? "-"}</td>
-                        <td>${d.uptime ?? "-"}</td>
-                        <td>${d.last_seen ?? "-"}</td>
-                    `;
+
+                    const adHucresi = document.createElement("td");
+                    const link = document.createElement("a");
+                    link.className = "device-link";
+                    link.href = `device.html?id=${encodeURIComponent(d.id)}`;
+                    link.textContent = d.name;
+                    adHucresi.appendChild(link);
+                    tr.appendChild(adHucresi);
+
+                    tr.appendChild(td(d.ip_address));
+                    tr.appendChild(td(d.type));
+
+                    const durumHucresi = document.createElement("td");
+                    const badge = document.createElement("span");
+                    badge.className = `badge ${durum}`;
+                    badge.textContent = durum;
+                    durumHucresi.appendChild(badge);
+                    tr.appendChild(durumHucresi);
+
+                    tr.appendChild(td(d.cpu ?? "-"));
+                    tr.appendChild(td(d.ram ?? "-"));
+                    tr.appendChild(td(d.uptime ?? "-"));
+                    tr.appendChild(td(d.last_seen ?? "-"));
+
                     govde.appendChild(tr);
                 }
             } catch (e) {
