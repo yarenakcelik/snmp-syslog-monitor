@@ -32,6 +32,15 @@
     </main>
 
     <script>
+        // innerHTML yerine textContent: devices.html'deki ayni gerekce (cihaz
+        // verisi guvenilmez bir kaynaktan -- syslog'un otomatik ekledigi
+        // cihazlar -- gelebiliyor), burada tutarlilik icin ayni kalip.
+        function td(text) {
+            const cell = document.createElement("td");
+            cell.textContent = text;
+            return cell;
+        }
+
         const params = new URLSearchParams(location.search);
         const deviceId = params.get("id");
 
@@ -42,7 +51,7 @@
                 return;
             }
             try {
-                const res = await fetch(`/api/metrics?device_id=${deviceId}`);
+                const res = await fetch(`/api/metrics?device_id=${encodeURIComponent(deviceId)}`);
                 if (!res.ok) {
                     const body = await res.json();
                     hata.textContent = `Hata: ${body.detail || body.error}`;
@@ -57,14 +66,21 @@
                 for (const m of data.items) {
                     const durum = m.status || "unknown";
                     const tr = document.createElement("tr");
-                    tr.innerHTML = `
-                        <td>${m.timestamp}</td>
-                        <td><span class="badge ${durum}">${durum}</span></td>
-                        <td>${m.cpu ?? "-"}</td>
-                        <td>${m.ram ?? "-"}</td>
-                        <td>${m.uptime ?? "-"}</td>
-                        <td>${m.traffic_in ?? "-"} / ${m.traffic_out ?? "-"}</td>
-                    `;
+
+                    tr.appendChild(td(m.timestamp));
+
+                    const durumHucresi = document.createElement("td");
+                    const badge = document.createElement("span");
+                    badge.className = `badge ${durum}`;
+                    badge.textContent = durum;
+                    durumHucresi.appendChild(badge);
+                    tr.appendChild(durumHucresi);
+
+                    tr.appendChild(td(m.cpu ?? "-"));
+                    tr.appendChild(td(m.ram ?? "-"));
+                    tr.appendChild(td(m.uptime ?? "-"));
+                    tr.appendChild(td(`${m.traffic_in ?? "-"} / ${m.traffic_out ?? "-"}`));
+
                     govde.appendChild(tr);
                 }
 
