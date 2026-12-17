@@ -1,4 +1,11 @@
-# Ayrıştırılmış logu (parse() sonucu) veritabanına yazar.
+"""Veritabanina yazma (yol haritasi 3. adim).
+
+Ne yapar: parse() sonucunu PostgreSQL'e kaydeder. Once logu gonderen cihazi
+`devices` tablosunda kaynak IP ile bulur; kayitli degilse type='unknown' ile
+otomatik ekler (log kaybolmasin diye). Sonra logu `logs` tablosuna yazar.
+
+Guvenlik: tum degerler %s yer tutuculariyla gider (SQL injection'a karsi).
+"""
 
 SELECT_DEVICE = "SELECT id FROM devices WHERE ip_address = %s"
 

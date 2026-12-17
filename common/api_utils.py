@@ -1,3 +1,13 @@
+"""Ortak API yardimcilari (ORTAK.md API kurallari tek yerde).
+
+Ne yapar:
+- iso_utc(): tarihleri "2026-10-17T18:04:21Z" bicimine cevirir (UTC + ISO 8601).
+- fetch_page(): sayfali sorgu; {items, total, page, page_size, pages} zarfini dondurur.
+- register_error_handlers(): tum hatalari {"error": ..., "detail": ...} formatina sokar
+  (404 bulunamadi, 422 gecersiz parametre, 500 beklenmeyen hata).
+SNMP ve Syslog uclari ayni kurallari bu dosyadan kullanir.
+"""
+
 from datetime import timezone
 from http import HTTPStatus
 
@@ -28,6 +38,7 @@ def fetch_page(cur, select_sql, from_sql, params, order_sql, page, page_size):
     cur.execute("SELECT count(*) AS total" + from_sql, params)
     total = cur.fetchone()["total"]
 
+    # OFFSET: atlanacak satir sayisi. 3. sayfa, 50'lik -> ilk 100 satiri atla.
     offset = (page - 1) * page_size
     cur.execute(select_sql + from_sql + order_sql + " LIMIT %s OFFSET %s",
                 [*params, page_size, offset])

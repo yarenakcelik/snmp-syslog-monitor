@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+<!--
+  Log ekrani (Syslog, yol haritasi 5. adim).
+  /api/logs'tan loglari ceker; cihaz / severity / tarih filtreleri, Onceki/Sonraki
+  sayfalama, severity renkleri ve 5 sn'de bir otomatik yenileme.
+  Guvenlik: disaridan gelen her deger textContent ile basilir (innerHTML degil) -> XSS yok.
+-->
 <html lang="tr">
 <head>
     <meta charset="UTF-8">

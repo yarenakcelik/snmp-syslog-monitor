@@ -1,3 +1,21 @@
+"""Syslog ayristirici (yol haritasi 2. adim).
+
+Ne yapar: Ham syslog satirini ("<187>23: R1: ... %LINK-3-UPDOWN: ...") anlamli
+alanlara boler ve bir sozluk dondurur: timestamp, severity, facility,
+hostname, source_ip, message, format.
+
+Tanidigi formatlar: RFC 5424 (yeni standart), Cisco IOS, RFC 3164 (BSD/Linux).
+Taninmayan satir kaybolmaz; tamami mesaj olarak saklanir.
+
+Onemli kararlar:
+- Severity, satirin basindaki <PRI> sayisindan gelir: PRI = facility*8 + severity.
+- Zaman: sadece RFC 5424'te saat dilimli gercek tarih varsa cihazin saati;
+  diger formatlarda yil/saat dilimi yok, logun sunucuya ulastigi an (UTC).
+- Saf fonksiyon: soket/veritabani yok, metin girer sozluk cikar -> agsiz test edilir.
+- Asla hata firlatmaz: bozuk paket dinleyiciyi durdurmamali.
+- Hostname beyaz listeden gecer (XSS'e karsi), gecersizse None olur.
+"""
+
 import re
 from datetime import datetime, timezone
 
@@ -72,6 +90,7 @@ def parse(raw, source_ip, received_at=None):
     if m and int(m.group(1)) <= 191:   # 23 facility * 8 + 7 = 191 en buyuk deger
         pri = int(m.group(1))
         text = text[m.end():]
+    # divmod(189, 8) = (23, 5): facility 23 (local7), severity 5 (notice)
     facility, severity_code = divmod(pri, 8)
 
     # 2) Formati tani; hostname ve asil mesaji ayir
@@ -96,6 +115,7 @@ def parse(raw, source_ip, received_at=None):
             message = m.group("msg")
         # Bu iki formatta yil ve saat dilimi yok -> sunucuya ulasma anini kullan
 
+    # Cikti sozlugu: log_writer bunu veritabanina, listener ekrana yazar.
     return {
         "timestamp": timestamp,
         "severity": SEVERITY_NAMES[severity_code],

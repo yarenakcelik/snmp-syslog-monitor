@@ -1,3 +1,16 @@
+"""Syslog dinleyici (yol haritasi 1. adim) -- modulun giris kapisi.
+
+Ne yapar: UDP 5140 portunu dinler. Agdaki bir cihaz (router, sunucu...) syslog
+mesaji yolladiginda paketi yakalar, syslog_parser.parse() ile alanlarina boler
+(zaman, severity, hostname, mesaj), log_writer.save_log() ile PostgreSQL'deki
+`logs` tablosuna yazar ve ekrana bir satir basar.
+
+Akis: Cihaz --UDP--> listener --> parser --> log_writer --> PostgreSQL
+API (main.py) ayri bir programdir; ikisi sadece veritabani uzerinden haberlesir.
+
+Calistirma (proje kokunden): python -m syslog.listener
+"""
+
 import socket
 from datetime import datetime, timezone
 
@@ -21,12 +34,14 @@ conn = get_connection()
 # UDP soketi oluştur. Syslog UDP ile çalışır: cihaz paketi yollar,
 # karşı tarafın açık olup olmadığını umursamaz ("ateşle ve unut").
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-sock.bind((HOST, PORT))
+sock.bind((HOST, PORT))   # soketi bu adres+porta bagla: o porta gelen paketler bize gelir
 
 print(f"Syslog dinleyici {PORT} portunda bekliyor... (durdurmak icin Ctrl+C)")
 
 # Sonsuz döngü: her gelen paketi yakala, ayrıştır, kaydet, ekrana yaz.
 while True:
+    # recvfrom paket gelene kadar bekler (bloklar). addr = (kaynak IP, kaynak port);
+    # cihazi bu kaynak IP'den taniyoruz, mesajdaki hostname'den degil.
     data, addr = sock.recvfrom(4096)          # en fazla 4096 bayt al
     received_at = datetime.now(timezone.utc)  # ulaşma anı, paket gelir gelmez
     mesaj = data.decode("utf-8", errors="replace")  # baytları metne çevir

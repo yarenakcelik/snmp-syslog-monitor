@@ -1,3 +1,9 @@
+"""Ortak veritabani baglantisi (SNMP ve Syslog ikisi de kullanir).
+
+Ne yapar: .env dosyasindaki bilgilerle PostgreSQL'e (netmon) baglanti acar.
+Sifre kodda degil .env'de durur; .env GitHub'a gonderilmez.
+"""
+
 import os
 from pathlib import Path
 

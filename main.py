@@ -1,3 +1,11 @@
+"""Ortak FastAPI uygulamasi -- projenin web sunucusu.
+
+Ne yapar: SNMP (/api/devices, /api/metrics) ve Syslog (/api/logs) uclarini tek
+uygulamada birlestirir, ortak hata formatini kurar ve frontend/ klasorundeki
+sayfalari sunar ("/" -> Dashboard). Arayuz ile API ayni adreste oldugu icin
+tarayicida CORS sorunu yok. Otomatik API belgesi: http://127.0.0.1:8000/docs
+"""
+
 from pathlib import Path
 
 from fastapi import FastAPI

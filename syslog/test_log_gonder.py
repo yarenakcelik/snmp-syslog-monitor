@@ -1,3 +1,12 @@
+"""Test log gondericisi: gercek cihaz yerine gecer.
+
+Ne yapar: Dinleyiciye (UDP 5140) dort ornek syslog mesaji yollar:
+RFC 3164, RFC 5424, Cisco IOS ve taninmayan bir format. Demo ve gelistirme
+sirasinda gercek router olmadan sistemi uctan uca denemek icin kullanilir.
+
+Calistirma (proje kokunden): python -m syslog.test_log_gonder [hedef_ip]
+"""
+
 import socket
 import sys
 

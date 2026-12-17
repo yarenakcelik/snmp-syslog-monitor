@@ -1,3 +1,13 @@
+"""Syslog REST API uclari (yol haritasi 4. adim).
+
+Ne yapar: Veritabanindaki loglari JSON olarak sunar.
+  GET /api/logs        -> loglar, en yeni en ustte, sayfali.
+                          Filtreler: ?device_id=&severity=&start=&end=&page=&page_size=
+  GET /api/logs/{id}   -> tek log; yoksa 404
+Hatalar ortak formatta doner: {"error": ..., "detail": ...} (common/api_utils.py).
+Bu router main.py'de uygulamaya takilir; ayri calistirilmaz.
+"""
+
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
@@ -69,6 +79,8 @@ def list_logs(
 
     where = (" WHERE " + " AND ".join(conditions)) if conditions else ""
 
+    # Her istek kendi baglantisini acar; `with` bitince baglanti kapanir.
+    # dict_row: satirlar {sutun_adi: deger} sozlugu olarak gelir -> dogrudan JSON.
     with get_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             result = fetch_page(cur, LOG_SELECT, LOG_FROM + where, params, LOG_ORDER,

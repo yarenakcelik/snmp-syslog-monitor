@@ -147,6 +147,11 @@ Temel proje bitince, zaman kalırsa eklenecekler (demoda fark yaratır):
 Birbirimize bir şey haber vereceksek buraya **tarih atarak** yazıyoruz.
 En yeni not en üste.
 
+- 2026-12-18 — (Syslog) Teslim toparlaması: syslog/ ve ortak dosyalara (common/, main.py)
+  sadece açıklayıcı yorum eklendi, mantık değişmedi (AST karşılaştırmasıyla doğrulandı).
+  `snmp/` dosyalarına dokunulmadı. Not: poller/simülatör için venv'de
+  `pip install -r snmp\requirements.txt` gerekiyor (pysnmp); bende eksikti, kuruldu.
+
 - 2026-12-16 — (Ortak) Dashboard hazır, `syslog` dalında:
   - **`frontend/index.html`** — `/` artık 404 değil, Dashboard açıyor. Yeni API ucu
     eklenmedi; kartlar `/api/devices` ve `/api/logs` cevaplarındaki `total`'dan.

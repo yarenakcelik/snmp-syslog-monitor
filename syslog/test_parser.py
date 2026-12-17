@@ -1,3 +1,10 @@
+"""Ayristiricinin birim testleri (9 test).
+
+Ne yapar: parse() fonksiyonunu ag ve veritabani olmadan sinar: uc formatin
+dogru bolunmesi, bozuk girdide cokmeme ve hostname beyaz listesi (XSS).
+Calistirma (proje kokunden): python -m unittest syslog.test_parser -v
+"""
+
 import unittest
 from datetime import datetime, timezone
 
